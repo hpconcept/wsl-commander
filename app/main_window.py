@@ -1,9 +1,9 @@
 from PyQt6.QtWidgets import QApplication
-from qfluentwidgets import FluentWindow, FluentIcon
+from qfluentwidgets import FluentIcon, FluentWindow
 
 from app.pages.distros_page import DistrosPage
-from app.pages.usb_page import UsbPage
 from app.pages.install_page import InstallPage
+from app.pages.usb_page import UsbPage
 
 
 class MainWindow(FluentWindow):
@@ -26,7 +26,6 @@ class MainWindow(FluentWindow):
             geo.center().x() - self.width() // 2,
             geo.center().y() - self.height() // 2,
         )
-
 
     def _init_navigation(self):
         self.distros_page = DistrosPage(self)
@@ -59,5 +58,3 @@ class MainWindow(FluentWindow):
         )
 
         self.navigationInterface.setCurrentItem(self.distros_page.objectName())
-
-

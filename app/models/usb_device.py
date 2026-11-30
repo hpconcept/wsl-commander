@@ -5,5 +5,4 @@ from dataclasses import dataclass
 class UsbDevice:
     busid: str
     description: str
-    state: str          # "Not shared", "Shared", "Attached", etc.
-
+    state: str  # "Not shared", "Shared", "Attached", etc.

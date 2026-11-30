@@ -1,9 +1,10 @@
-import sys
 import os
+import sys
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QApplication
-from qfluentwidgets import setTheme, Theme
+from qfluentwidgets import Theme, setTheme
 
 from app.main_window import MainWindow
 from app.utils.wslc_locator import ensure_wslc_on_process_path
@@ -20,6 +21,7 @@ def main():
     if sys.platform == "win32":
         try:
             import ctypes
+
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
                 "hpconcept.WSLCommander"
             )
@@ -38,7 +40,9 @@ def main():
     # Set application icon – prefer .ico (multi-resolution) over .png
     icon_path = os.path.join(os.path.dirname(__file__), "assets", "icon", "icon.ico")
     if not os.path.exists(icon_path):
-        icon_path = os.path.join(os.path.dirname(__file__), "assets", "icon", "icon.png")
+        icon_path = os.path.join(
+            os.path.dirname(__file__), "assets", "icon", "icon.png"
+        )
     if os.path.exists(icon_path):
         app.setWindowIcon(QIcon(icon_path))
 
@@ -57,4 +61,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

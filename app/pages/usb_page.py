@@ -1,22 +1,39 @@
 from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout,
-    QHeaderView, QAbstractItemView,
+    QAbstractItemView,
+    QHBoxLayout,
+    QHeaderView,
+    QVBoxLayout,
+    QWidget,
 )
 from qfluentwidgets import (
-    ScrollArea, TitleLabel, BodyLabel, CaptionLabel,
-    PrimaryPushButton, PushButton, ToolButton,
-    TableWidget, ComboBox, CheckBox,
-    InfoBar, InfoBarPosition, IndeterminateProgressBar,
-    FluentIcon, CardWidget,
+    BodyLabel,
+    CaptionLabel,
+    CardWidget,
+    CheckBox,
+    ComboBox,
+    FluentIcon,
+    IndeterminateProgressBar,
+    InfoBar,
+    InfoBarPosition,
+    PrimaryPushButton,
+    PushButton,
+    ScrollArea,
+    TableWidget,
+    TitleLabel,
+    ToolButton,
 )
 
+from app.models.usb_device import UsbDevice
 from app.workers.usb_worker import (
-    ListUsbWorker, BindUsbWorker, AttachUsbWorker, DetachUsbWorker, UnbindUsbWorker,
+    AttachUsbWorker,
     AutoAttachWorker,
+    BindUsbWorker,
+    DetachUsbWorker,
+    ListUsbWorker,
+    UnbindUsbWorker,
 )
 from app.workers.wsl_worker import ListInstalledWorker
-from app.models.usb_device import UsbDevice
 
 
 class UsbPage(ScrollArea):
@@ -29,7 +46,9 @@ class UsbPage(ScrollArea):
         self._devices: dict[str, UsbDevice] = {}  # busid -> UsbDevice
         self._distros = []
         self._auto_attach_workers: dict[str, AutoAttachWorker] = {}
-        self._last_selected_busid: str | None = None  # remember selection across refreshes
+        self._last_selected_busid: str | None = (
+            None  # remember selection across refreshes
+        )
 
         # Periodic poll timer — keeps the table in sync while auto-attach is active
         self._poll_timer = QTimer(self)
@@ -99,9 +118,15 @@ class UsbPage(ScrollArea):
         self._table = TableWidget()
         self._table.setColumnCount(4)
         self._table.setHorizontalHeaderLabels(["Bus ID", "Device", "State", "Actions"])
-        self._table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        self._table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
-        self._table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
+        self._table.horizontalHeader().setSectionResizeMode(
+            1, QHeaderView.ResizeMode.Stretch
+        )
+        self._table.horizontalHeader().setSectionResizeMode(
+            2, QHeaderView.ResizeMode.ResizeToContents
+        )
+        self._table.horizontalHeader().setSectionResizeMode(
+            3, QHeaderView.ResizeMode.ResizeToContents
+        )
         self._table.verticalHeader().setVisible(False)
         self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -118,7 +143,9 @@ class UsbPage(ScrollArea):
         action_bar.addWidget(self._bind_btn)
 
         self._attach_btn = PushButton(FluentIcon.SHARE, "Attach to WSL")
-        self._attach_btn.setToolTip("Attach the bound device to the selected WSL distribution")
+        self._attach_btn.setToolTip(
+            "Attach the bound device to the selected WSL distribution"
+        )
         self._attach_btn.clicked.connect(self._attach_selected)
         action_bar.addWidget(self._attach_btn)
 
@@ -187,11 +214,13 @@ class UsbPage(ScrollArea):
         for row, dev in enumerate(devices):
             self._table.insertRow(row)
             from PyQt6.QtWidgets import QTableWidgetItem
+
             self._table.setItem(row, 0, QTableWidgetItem(dev.busid))
             self._table.setItem(row, 1, QTableWidgetItem(dev.description))
             state_item = QTableWidgetItem(dev.state)
             # Colour-code state
             from PyQt6.QtGui import QColor
+
             state_lower = dev.state.lower()
             display_state = dev.state
             if dev.busid in self._auto_attach_workers:
@@ -292,7 +321,9 @@ class UsbPage(ScrollArea):
         worker = DetachUsbWorker(dev.busid, parent=self)
         # After detach the device re-enumerates at USB level; delay the refresh
         # so usbipd has time to update its device list before we query it.
-        worker.done.connect(lambda ok, msg: self._on_action_done(ok, msg, refresh_delay_ms=3000))
+        worker.done.connect(
+            lambda ok, msg: self._on_action_done(ok, msg, refresh_delay_ms=3000)
+        )
         self._workers.append(worker)
         worker.start()
 
@@ -317,7 +348,10 @@ class UsbPage(ScrollArea):
         distro = self._selected_distro()
         unplugged = self._unplugged_check.isChecked()
         worker = AutoAttachWorker(
-            dev.busid, distro=distro, unplugged=unplugged, parent=self,
+            dev.busid,
+            distro=distro,
+            unplugged=unplugged,
+            parent=self,
         )
         worker.started.connect(self._on_auto_attach_started)
         worker.stopped.connect(self._on_auto_attach_stopped)
@@ -337,7 +371,8 @@ class UsbPage(ScrollArea):
             orient=Qt.Orientation.Horizontal,
             isClosable=True,
             position=InfoBarPosition.TOP,
-            duration=3000, parent=self,
+            duration=3000,
+            parent=self,
         )
         QTimer.singleShot(1500, self.refresh)
         self._update_poll_timer()
@@ -351,7 +386,8 @@ class UsbPage(ScrollArea):
             orient=Qt.Orientation.Horizontal,
             isClosable=True,
             position=InfoBarPosition.TOP,
-            duration=3000, parent=self,
+            duration=3000,
+            parent=self,
         )
         self.refresh()
 
@@ -364,7 +400,8 @@ class UsbPage(ScrollArea):
             orient=Qt.Orientation.Horizontal,
             isClosable=True,
             position=InfoBarPosition.TOP,
-            duration=6000, parent=self,
+            duration=6000,
+            parent=self,
         )
         self.refresh()
 
@@ -396,19 +433,23 @@ class UsbPage(ScrollArea):
     def _on_action_done(self, success: bool, msg: str, refresh_delay_ms: int = 0):
         if success:
             InfoBar.success(
-                title="Success", content=msg,
+                title="Success",
+                content=msg,
                 orient=Qt.Orientation.Horizontal,
                 isClosable=True,
                 position=InfoBarPosition.TOP,
-                duration=3000, parent=self,
+                duration=3000,
+                parent=self,
             )
         else:
             InfoBar.error(
-                title="Error", content=msg,
+                title="Error",
+                content=msg,
                 orient=Qt.Orientation.Horizontal,
                 isClosable=True,
                 position=InfoBarPosition.TOP,
-                duration=6000, parent=self,
+                duration=6000,
+                parent=self,
             )
         if refresh_delay_ms > 0:
             QTimer.singleShot(refresh_delay_ms, self.refresh)
@@ -426,4 +467,3 @@ class UsbPage(ScrollArea):
     def deleteLater(self):
         self._cleanup_auto_attach()
         super().deleteLater()
-

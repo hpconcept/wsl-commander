@@ -3,7 +3,6 @@ import ctypes.wintypes
 import shutil
 import subprocess
 
-
 # ── Win32 constants ──────────────────────────────────────────────────────────
 
 _SEE_MASK_NOCLOSEPROCESS = 0x00000040
@@ -94,6 +93,7 @@ def run_or_elevate(args: list[str], timeout: int = 20) -> tuple[int, str, str]:
             result = subprocess.run(
                 args,
                 capture_output=True,
+                check=False,
                 timeout=timeout,
                 creationflags=subprocess.CREATE_NO_WINDOW,
             )
