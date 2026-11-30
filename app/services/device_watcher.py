@@ -217,13 +217,10 @@ class DeviceWatcher(QObject):
                     hwid=device.hwid,
                 ):
                     recents_changed = True
-            elif prev.busid != device.busid:
-                # Same identity, new port: keep the timestamp but refresh the
-                # handle stored in the recent list.
-                if self._store.data.update_recent_handle(
-                    key, device.busid, device.hwid
-                ):
-                    recents_changed = True
+            elif prev.busid != device.busid and self._store.data.update_recent_handle(
+                key, device.busid, device.hwid
+            ):
+                recents_changed = True
 
         # Retain observations whose identity could not be resolved this time.
         # They did not enter the history/diff loop above as port-only rows.
