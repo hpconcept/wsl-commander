@@ -34,6 +34,7 @@ from qfluentwidgets import (
 )
 
 from app.models.container import EntityFilter
+from app.services.tasks import TaskGroup
 from app.utils.elevation import is_admin
 from app.utils.wslc_locator import is_container_support_available
 from app.workers.container_worker import (
@@ -469,10 +470,10 @@ class ContainerCard(CardWidget):
 class DistrosPage(ScrollArea):
     """Page showing all installed WSL distributions."""
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, tasks: TaskGroup):
         super().__init__(parent)
+        self._tasks = tasks
         self.setObjectName("DistrosPage")
-        self._workers = []
 
         # Mixed-entity state
         self._distros = []
@@ -489,6 +490,7 @@ class DistrosPage(ScrollArea):
         self._poll_timer = QTimer(self)
         self._poll_timer.setInterval(2000)  # check every 2 s
         self._poll_timer.timeout.connect(self.refresh)
+        self._shutting_down = False
         self._poll_count = 0
         self._POLL_MAX = 15  # stop after 30 s
         self._last_distro_count = 0  # used to detect newly installed distros
@@ -568,7 +570,13 @@ class DistrosPage(ScrollArea):
             if item.widget():
                 item.widget().deleteLater()
 
+    def stop_polling(self):
+        self._poll_timer.stop()
+        self._shutting_down = True
+
     def refresh(self):
+        if self._shutting_down:
+            return
         self._progress.setVisible(True)
         self._distros_loaded = False
         self._containers_loaded = not self._container_support
@@ -577,22 +585,22 @@ class DistrosPage(ScrollArea):
         worker.result.connect(self._on_distros_loaded)
         worker.error.connect(self._on_distros_error)
         worker.finished.connect(self._on_source_finished)
-        self._workers.append(worker)
-        worker.start()
+        self._tasks.start(worker, cancellable=True)
 
         if self._container_support:
             cworker = ListContainersWorker(self)
             cworker.result.connect(self._on_containers_loaded)
             cworker.error.connect(self._on_containers_error)
             cworker.finished.connect(self._on_source_finished)
-            self._workers.append(cworker)
-            cworker.start()
+            self._tasks.start(cworker, "List containers")
 
     def _on_source_finished(self):
         if self._distros_loaded and self._containers_loaded:
             self._progress.setVisible(False)
 
     def start_install_polling(self):
+        if self._shutting_down:
+            return
         """Start long-running polling to detect a newly installed distro.
 
         The catalogue installer runs in an external terminal so we don't know
@@ -634,8 +642,7 @@ class DistrosPage(ScrollArea):
     def _check_other_sessions(self):
         worker = ListSessionsWorker(self)
         worker.result.connect(self._on_sessions_loaded)
-        self._workers.append(worker)
-        worker.start()
+        self._tasks.start(worker, "List container sessions")
 
     def _on_sessions_loaded(self, sessions):
         # Only hint while our own container list is genuinely empty.
@@ -734,14 +741,12 @@ class DistrosPage(ScrollArea):
     def set_default(self, name: str):
         worker = SetDefaultWorker(name, self)
         worker.done.connect(self._on_action_done)
-        self._workers.append(worker)
-        worker.start()
+        self._tasks.start(worker, "Set default distribution")
 
     def terminate_distro(self, name: str):
         worker = TerminateDistroWorker(name, self)
         worker.done.connect(self._on_action_done)
-        self._workers.append(worker)
-        worker.start()
+        self._tasks.start(worker, "Stop distribution")
 
     def export_distro(self, name: str):
         default_filename = f"{name}.tar"
@@ -765,8 +770,7 @@ class DistrosPage(ScrollArea):
         )
         worker = ExportDistroWorker(name, export_path, self)
         worker.done.connect(self._on_action_done)
-        self._workers.append(worker)
-        worker.start()
+        self._tasks.start(worker, "Export distribution")
 
     def remove_distro(self, name: str):
         dlg = MessageBox(
@@ -777,14 +781,12 @@ class DistrosPage(ScrollArea):
         if dlg.exec():
             worker = UnregisterDistroWorker(name, self)
             worker.done.connect(self._on_action_done)
-            self._workers.append(worker)
-            worker.start()
+            self._tasks.start(worker, "Remove distribution")
 
     def launch_terminal(self, name: str):
         worker = LaunchDistroTerminalWorker(name, self)
         worker.done.connect(self._on_launch_done)
-        self._workers.append(worker)
-        worker.start()
+        self._tasks.start(worker, "Open distribution terminal")
 
     # ------------------------------------------------------------------
     # Container actions
@@ -792,14 +794,12 @@ class DistrosPage(ScrollArea):
     def start_container(self, container):
         worker = StartContainerWorker(container.id, container.name, self)
         worker.done.connect(self._on_action_done)
-        self._workers.append(worker)
-        worker.start()
+        self._tasks.start(worker, "Start container")
 
     def stop_container(self, container):
         worker = StopContainerWorker(container.id, container.name, self)
         worker.done.connect(self._on_action_done)
-        self._workers.append(worker)
-        worker.start()
+        self._tasks.start(worker, "Stop container")
 
     def remove_container(self, container):
         dlg = MessageBox(
@@ -815,8 +815,7 @@ class DistrosPage(ScrollArea):
                 container.id, container.name, force=container.is_running, parent=self
             )
             worker.done.connect(self._on_action_done)
-            self._workers.append(worker)
-            worker.start()
+            self._tasks.start(worker, "Remove container")
 
     def on_container_expanded(self, card):
         """Ensure only one container card is expanded at a time."""
@@ -830,15 +829,13 @@ class DistrosPage(ScrollArea):
         worker = InspectContainerWorker(container.id, self)
         worker.result.connect(lambda cid, detail, c=card: c.populate_details(detail))
         worker.error.connect(lambda cid, msg, c=card: c.show_details_error(msg))
-        self._workers.append(worker)
-        worker.start()
+        self._tasks.start(worker, "Inspect container")
 
         # Best-effort live resource snapshot for running containers.
         if container.is_running:
             sworker = GetContainerStatsWorker(container.id, self)
             sworker.result.connect(lambda cid, stats, c=card: c.populate_stats(stats))
-            self._workers.append(sworker)
-            sworker.start()
+            self._tasks.start(sworker, "Read container stats")
 
     def show_container_logs(self, container):
         worker = GetContainerLogsWorker(container.id, parent=self)
@@ -846,10 +843,11 @@ class DistrosPage(ScrollArea):
             lambda cid, logs, name=container.name: self._show_logs_dialog(name, logs)
         )
         worker.error.connect(lambda cid, msg: self._on_error(msg))
-        self._workers.append(worker)
-        worker.start()
+        self._tasks.start(worker, "Read container logs")
 
     def _show_logs_dialog(self, name: str, logs: str):
+        if self._shutting_down:
+            return
         dialog = LogsDialog(f"Logs — {name}", logs, self)
         dialog.exec()
 
@@ -866,7 +864,8 @@ class DistrosPage(ScrollArea):
             )
             # Start polling so the status badge updates once the distro is running
             self._poll_count = 0
-            self._poll_timer.start()
+            if not self._shutting_down:
+                self._poll_timer.start()
         else:
             InfoBar.error(
                 title="Error",

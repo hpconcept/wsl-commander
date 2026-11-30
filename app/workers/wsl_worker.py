@@ -5,18 +5,13 @@ from PyQt6.QtCore import QThread, pyqtSignal
 
 from app.models.distro import Distro
 from app.utils.logo_resolver import resolve_logo_path
+from app.utils.subprocess_runner import run_capture
 
 
 def _run(args: list[str], timeout: int = 30) -> tuple[int, str, str]:
     """Run a subprocess and return (returncode, stdout, stderr)."""
     try:
-        result = subprocess.run(
-            args,
-            capture_output=True,
-            check=False,
-            timeout=timeout,
-            creationflags=subprocess.CREATE_NO_WINDOW,
-        )
+        result = run_capture(args, timeout)
         # WSL outputs UTF-16 LE on some systems; try multiple decodings
         for enc in ("utf-16-le", "utf-16", "utf-8", "cp1252"):
             try:
@@ -34,6 +29,8 @@ def _run(args: list[str], timeout: int = 30) -> tuple[int, str, str]:
         return -1, "", "wsl.exe not found"
     except subprocess.TimeoutExpired:
         return -1, "", "Command timed out"
+    except OSError as exc:
+        return -1, "", str(exc)
 
 
 class ListInstalledWorker(QThread):

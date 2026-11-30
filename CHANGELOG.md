@@ -6,6 +6,49 @@ The format is based loosely on Keep a Changelog and uses semantic versioning for
 
 ## [Unreleased]
 
+### Added
+- **Auto-attach persistence**: a **Keep after restart** option on the USB page marks an
+  rule so it survives app restarts. Restoration waits for a matching USB snapshot.
+  Quit leaves existing attachments in place and stops new attempts.
+- **System tray icon**: WSL Commander now lives in the notification area with a green badge
+  and device count while auto-attach sessions are active. The tray menu can open the app,
+  remove auto-attach rules, toggle **Close to tray** and **Start at login**,
+  and quit. Native balloon notifications report auto-attach events even when the window is closed.
+- **Close to tray** (disabled by default): when enabled, closing the window minimizes to the
+  notification area instead of exiting; use the tray menu's **Quit** to exit.
+- **Start at login** toggle: registers WSL Commander in the per-user Windows Run key and launches
+  minimized to the tray with `--tray`, restoring persisted auto-attach sessions after a reboot.
+- **Single-instance enforcement**: a second launch raises the running window instead of starting
+  a duplicate app.
+- **Recent-devices tray submenu**: the tray menu lists the most recently plugged-in USB devices
+  (any device, not just shared ones) with a live ●/○ attached indicator, the time each was last
+  connected ("just now", "5 min ago", …), and one-click **Auto attach** /
+  **Auto attach (keep after restart)** actions (or **Stop** when already running). The USB page
+  table gained a matching **Last connected** column that highlights freshly plugged devices,
+  making it easy to spot which identically-named device you just plugged in.
+- **Attach / detach notifications**: a background watcher polls `usbipd state` and raises a Windows
+  notification whenever a device attaches to or detaches from WSL, including devices attached by
+  other means. Rule changes and attachment transitions have separate notification settings.
+- **Auto-attach is now a desired state**: entries on the auto-attach list are automatically
+  (re-)attached whenever the device appears — if it was unplugged, not shared yet, or an attach
+  attempt failed, the entry is kept and retried on the next device-list update (with a short
+  backoff so a persistently failing device never rapid-fires). Only an explicit stop removes it.
+- **Stable device identity (hwid)**: auto-attach entries and recent-device history are keyed
+  by a stable hardware identity (``VID:PID:serial`` from the Windows device instance path via
+  ``usbipd state``) instead of the usbipd bus ID, which changes whenever a device enumerates
+  on a different port. Devices without a usable serial number are matched by model and USB
+  location. Recreate ambiguous legacy bus-ID or vendor/product rules from a live device.
+- **Settings page**: toggles for **Minimize to tray**, **Start at login**, and per-category
+  notification preferences (auto-attach started / stopped, errors, device attached / detached).
+- **Notification anti-spam**: repeated identical balloons are rate-limited, the "minimized to
+  tray" / "running in background" hints appear at most once per session, and auto-attach errors
+  are throttled to one per device every 5 minutes (a retrying worker no longer spams).
+
+### Changed
+- Auto-attach state now lives in an app-level service instead of the USB page, so the tray,
+  the USB page, and startup restoration all share one source of truth.
+- Settings are persisted to `%APPDATA%\WSLCommander\settings.json` (atomic writes).
+
 ## [1.2.0] - 2026-08-27
 
 ### Added

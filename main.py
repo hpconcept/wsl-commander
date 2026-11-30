@@ -3,10 +3,17 @@ import sys
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QMessageBox
 from qfluentwidgets import Theme, setTheme
 
 from app.main_window import MainWindow
+from app.utils.settings import SETTINGS_FILE_NAME, settings_dir, settings_store
+from app.utils.single_instance import (
+    InstanceOutcome,
+    InstanceStartupError,
+    SingleInstanceGuard,
+)
+from app.utils.startup import TRAY_FLAG
 from app.utils.wslc_locator import ensure_wslc_on_process_path
 
 
@@ -36,6 +43,7 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName("WSL Commander")
     app.setApplicationDisplayName("WSL Commander")
+    app.setQuitOnLastWindowClosed(False)  # tray-resident app
 
     # Set application icon – prefer .ico (multi-resolution) over .png
     icon_path = os.path.join(os.path.dirname(__file__), "assets", "icon", "icon.ico")
@@ -48,16 +56,44 @@ def main():
 
     setTheme(Theme.AUTO)
 
-    window = MainWindow()
+    try:
+        directory = settings_dir()
+    except OSError as exc:
+        QMessageBox.warning(
+            None,
+            "WSL Commander",
+            f"Could not open the application settings directory.\n\n{exc}",
+        )
+        return 1
 
-    # Also set the window icon directly
-    if os.path.exists(icon_path):
-        window.setWindowIcon(QIcon(icon_path))
-
-    window.show()
-
-    sys.exit(app.exec())
+    window = None
+    guard = SingleInstanceGuard(
+        lambda: window is not None and window.show_and_raise(),
+        directory=directory,
+    )
+    try:
+        if guard.start() is InstanceOutcome.ACTIVATED:
+            return 0
+        path = os.path.join(directory, SETTINGS_FILE_NAME)
+        try:
+            settings_store.open(path)
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(
+                None,
+                "WSL Commander",
+                f"Could not read the settings file. It was left in place.\n\n{path}\n\n{exc}",
+            )
+            return 1
+        window = MainWindow(start_hidden=TRAY_FLAG in sys.argv[1:])
+        if os.path.exists(icon_path):
+            window.setWindowIcon(QIcon(icon_path))
+        return app.exec()
+    except InstanceStartupError as exc:
+        QMessageBox.warning(None, "WSL Commander", str(exc))
+        return 1
+    finally:
+        guard.close()
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

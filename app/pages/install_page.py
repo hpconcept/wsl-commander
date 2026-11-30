@@ -28,6 +28,7 @@ from qfluentwidgets import (
     ToolButton,
 )
 
+from app.services.tasks import TaskGroup
 from app.utils.logo_resolver import resolve_logo_path
 from app.workers.wsl_worker import (
     ImportDistroWorker,
@@ -115,10 +116,10 @@ class InstallPage(ScrollArea):
     # Emitted when a catalogue installer terminal has been launched (install is async)
     install_launched = pyqtSignal()
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, tasks: TaskGroup):
         super().__init__(parent)
+        self._tasks = tasks
         self.setObjectName("InstallPage")
-        self._workers = []
         self._all_distros = []
         self._cards: list[AvailableDistroListItem] = []
         self._selected_card: AvailableDistroListItem | None = None
@@ -326,8 +327,7 @@ class InstallPage(ScrollArea):
         worker.result.connect(self._on_available_loaded)
         worker.error.connect(self._on_error)
         worker.finished.connect(lambda: self._progress.setVisible(False))
-        self._workers.append(worker)
-        worker.start()
+        self._tasks.start(worker, cancellable=True)
 
     def _on_available_loaded(self, distros: list):
         self._all_distros = distros
@@ -374,8 +374,7 @@ class InstallPage(ScrollArea):
         self._selected_card.set_install_enabled(False)
         worker = LaunchInstallTerminalWorker(name, self)
         worker.done.connect(self._on_install_done)
-        self._workers.append(worker)
-        worker.start()
+        self._tasks.start(worker, "Launch installer")
 
     def _on_install_done(self, success: bool, msg: str):
         if self._selected_card:
@@ -444,8 +443,7 @@ class InstallPage(ScrollArea):
 
         worker = ImportDistroWorker(name, install_dir, tar_path, self)
         worker.done.connect(self._on_import_done)
-        self._workers.append(worker)
-        worker.start()
+        self._tasks.start(worker, "Import distribution")
 
     def _on_import_done(self, success: bool, msg: str):
         self._import_btn.setEnabled(True)
