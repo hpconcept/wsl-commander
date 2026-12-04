@@ -54,6 +54,20 @@ class DesktopLifecycleTests(unittest.TestCase):
             self.enterContext(patch(method))
         return MainWindow()
 
+    def test_missing_wslc_note_recommends_stable_wsl_update(self):
+        with patch(
+            "app.pages.distros_page.is_container_support_available",
+            return_value=False,
+        ):
+            window = self.make_window()
+        note = window.distros_page._support_note.text()
+        self.assertIn("WSL 2.9.3+", note)
+        self.assertIn("wslc.exe", note)
+        self.assertIn("wsl --update", note)
+        self.assertNotIn("--pre-release", note)
+        with patch("app.main_window.QApplication.quit"):
+            window.close()
+
     def test_quit_displays_pending_operation_and_waits_for_completion(self):
         window = self.make_window()
 

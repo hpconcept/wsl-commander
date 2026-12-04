@@ -37,6 +37,7 @@ alongside your distributions on a unified Distributions page, powered by Microso
 
 ### Requirements
 
-- Container management requires **WSL 2.9.3 or higher** (currently a pre-release). Enable it
-  with `wsl --update --pre-release` and confirm with `wsl --version`. Without it, WSL
-  Commander runs normally and simply hides the container filter.
+- At the time of this release, WSL 2.9.3+ was available as a pre-release and could be
+  installed with `wsl --update --pre-release`. Container management requires
+  **WSL 2.9.3 or higher**; without `wslc.exe`, WSL Commander runs normally and hides the container filter.
+  For current installation steps, see the [README](../README.md#enable-wsl-container-support-optional).

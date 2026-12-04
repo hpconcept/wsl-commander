@@ -540,8 +540,8 @@ class DistrosPage(ScrollArea):
 
         if not self._container_support:
             self._support_note = CaptionLabel(
-                "Container support requires WSL 2.9.3 or higher "
-                "(run 'wsl --update --pre-release')."
+                "WSL container support requires WSL 2.9.3+ and wslc.exe "
+                "(run 'wsl --update' to update WSL)."
             )
             self._support_note.setStyleSheet("color: gray;")
             self._main_layout.addWidget(self._support_note)

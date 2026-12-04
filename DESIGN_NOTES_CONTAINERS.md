@@ -192,10 +192,12 @@ class EntityFilter(Enum):
 ## Notes
 
 - ~~Wait for official Microsoft WSL container release before implementing~~ **Done.** The backend
-  is Microsoft's **`wslc.exe`** container CLI, which ships with WSL 2.9.3+ (currently pre-release,
-  enabled via `wsl --update --pre-release`). It lives in the WSL install directory
-  (`C:\Program Files\WSL\wslc.exe`) and is **not** on the system PATH — the app resolves its
-  absolute path via `app/utils/wslc_locator.py` and adds the WSL dir to its *own* process PATH only.
+  is Microsoft's **`wslc.exe`** CLI for Linux containers on WSL 2 (not Windows containers),
+  available with WSL 2.9.3+. Use `wsl --update` to get the latest WSL release; see
+  [Microsoft's WSL container guide](https://learn.microsoft.com/en-us/windows/wsl/tutorials/wsl-containers).
+  It can live in the WSL install directory (`C:\Program Files\WSL\wslc.exe`) rather than on
+  the system PATH — the app resolves its absolute path via `app/utils/wslc_locator.py` and
+  adds the WSL dir to its *own* process PATH only.
 - `wslc` supports `--format json` on `list`, `image list`, and `stats`, which the workers use for
   reliable parsing.
 - Command surface used: `list --all --format json`, `inspect`, `start`, `stop`, `remove [-f]`,

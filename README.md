@@ -70,13 +70,21 @@ Restart your machine before launching WSL Commander.
 
 ### Enable WSL container support (optional)
 
-Container management uses Microsoft's `wslc.exe` container CLI, which ships with **WSL 2.9.3 or higher**. This is currently available as a pre-release. To enable it, open PowerShell and run:
+Container management uses Microsoft's `wslc.exe` CLI for **Linux containers running on
+WSL 2**, not Windows containers or containers managed by Docker Desktop. It requires
+**WSL 2.9.3 or higher**. To update WSL, open PowerShell and run:
 
 ```powershell
-wsl --update --pre-release
+wsl --update
 ```
 
-Confirm your version with `wsl --version`. Without a compatible WSL version, WSL Commander still runs and manages distributions normally — the container filter is simply hidden.
+Confirm your version with `wsl --version`. Check the CLI with `wslc version` (or
+`C:\Program Files\WSL\wslc.exe version` if it is not on your PATH). WSL Commander
+currently lists and manages existing WSL containers (start, stop, remove, inspect,
+and logs); create one from PowerShell with `wslc run`. Without `wslc.exe`, WSL
+Commander still manages distributions normally — the container filter is hidden.
+See [Microsoft's WSL container guide](https://learn.microsoft.com/en-us/windows/wsl/tutorials/wsl-containers)
+for setup and usage.
 
 ### Install usbipd-win (for USB sharing)
 
