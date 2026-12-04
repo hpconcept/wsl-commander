@@ -3,7 +3,6 @@ import ctypes.wintypes
 import shutil
 import subprocess
 
-
 # ── Win32 constants ──────────────────────────────────────────────────────────
 
 _SEE_MASK_NOCLOSEPROCESS = 0x00000040
@@ -66,16 +65,27 @@ def run_elevated(args: list[str], timeout_ms: int = 30000) -> tuple[int, str]:
     sei.lpDirectory = None
     sei.nShow = _SW_HIDE
 
-    if not ctypes.windll.shell32.ShellExecuteExW(ctypes.byref(sei)):
+    if not ctypes.windll.shell32.ShellExecuteExW(ctypes.byref(sei)) or not sei.hProcess:
         return -1, "Failed to launch elevated process (UAC cancelled or denied)."
 
     kernel32 = ctypes.windll.kernel32
-    kernel32.WaitForSingleObject(sei.hProcess, ctypes.wintypes.DWORD(timeout_ms))
-    exit_code = ctypes.wintypes.DWORD()
-    kernel32.GetExitCodeProcess(sei.hProcess, ctypes.byref(exit_code))
-    kernel32.CloseHandle(sei.hProcess)
-
-    return exit_code.value, ""
+    handle = ctypes.wintypes.HANDLE(sei.hProcess)
+    try:
+        # Releasing the worker while the elevated process is still running
+        # would release its port reservation and let another command race it.
+        status = kernel32.WaitForSingleObject(handle, ctypes.wintypes.DWORD(timeout_ms))
+        if status == 0x102:  # WAIT_TIMEOUT
+            status = kernel32.WaitForSingleObject(
+                handle, ctypes.wintypes.DWORD(_INFINITE)
+            )
+        if status != 0:  # WAIT_OBJECT_0
+            return -1, "Could not confirm that the elevated USB command exited."
+        exit_code = ctypes.wintypes.DWORD()
+        if not kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
+            return -1, "Could not read the elevated USB command's exit code."
+        return exit_code.value, ""
+    finally:
+        kernel32.CloseHandle(handle)
 
 
 def run_or_elevate(args: list[str], timeout: int = 20) -> tuple[int, str, str]:
@@ -95,6 +105,7 @@ def run_or_elevate(args: list[str], timeout: int = 20) -> tuple[int, str, str]:
                 args,
                 capture_output=True,
                 timeout=timeout,
+                check=False,  # return code is inspected by callers
                 creationflags=subprocess.CREATE_NO_WINDOW,
             )
             for enc in ("utf-8", "cp1252"):
