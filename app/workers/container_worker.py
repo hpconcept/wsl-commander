@@ -5,6 +5,7 @@ from typing import List
 from PyQt6.QtCore import QThread, pyqtSignal
 
 from app.models.container import Container
+from app.models.container_create import ContainerCreateSpec
 from app.utils.logo_resolver import resolve_container_logo
 from app.utils.wslc_locator import resolve_wslc_path
 
@@ -44,7 +45,8 @@ def _run_wslc(args: List[str], timeout: int = 30) -> tuple[int, str, str]:
 
 class ListContainersWorker(QThread):
     """Lists all containers via `wslc list --all --format json`."""
-    result = pyqtSignal(list)   # list[Container]
+
+    result = pyqtSignal(list)  # list[Container]
     error = pyqtSignal(str)
 
     def run(self):
@@ -80,6 +82,63 @@ class ListContainersWorker(QThread):
         self.result.emit(containers)
 
 
+class ListImagesWorker(QThread):
+    """List images in the current wslc session, not Docker Desktop images."""
+
+    result = pyqtSignal(list)
+    error = pyqtSignal(str)
+
+    def run(self):
+        rc, stdout, stderr = _run_wslc(["image", "list", "--format", "json"])
+        if rc != 0:
+            self.error.emit(stderr or "Could not list local images.")
+            return
+        try:
+            data = json.loads(stdout) if stdout.strip() else []
+            if isinstance(data, dict):
+                data = [data]
+            images = []
+            for item in data:
+                if not isinstance(item, dict):
+                    continue
+                for reference in item.get("RepoTags", item.get("repo_tags", [])) or []:
+                    if isinstance(reference, str) and reference != "<none>:<none>":
+                        images.append(reference)
+                repository = item.get("Repository", item.get("repository", ""))
+                tag = item.get("Tag", item.get("tag", ""))
+                if repository and repository != "<none>":
+                    images.append(
+                        f"{repository}:{tag}" if tag and tag != "<none>" else repository
+                    )
+            self.result.emit(sorted(set(images)))
+        except (ValueError, TypeError):
+            self.error.emit("Could not read local image list.")
+
+
+class CreateContainerWorker(QThread):
+    done = pyqtSignal(bool, str)
+
+    def __init__(self, spec: ContainerCreateSpec, parent=None):
+        super().__init__(parent)
+        self.spec = spec
+
+    def run(self):
+        try:
+            args = self.spec.arguments()
+        except ValueError as exc:
+            self.done.emit(False, str(exc))
+            return
+        rc, stdout, stderr = _run_wslc(args, timeout=600)
+        if rc == 0:
+            self.done.emit(True, "Container created successfully.")
+        else:
+            # CLI diagnostics may echo --env values; never show them in the UI.
+            self.done.emit(
+                False,
+                "Could not create container. Check the image, settings, network and wslc session.",
+            )
+
+
 class ListSessionsWorker(QThread):
     """Lists active wslc sessions via `wslc system session list`.
 
@@ -88,6 +147,7 @@ class ListSessionsWorker(QThread):
     is treated as elevated when its display name contains "admin" (wslc names
     sessions e.g. ``wslc-cli-<user>`` vs ``wslc-cli-admin-<user>``).
     """
+
     result = pyqtSignal(list)
 
     def run(self):
@@ -105,17 +165,20 @@ class ListSessionsWorker(QThread):
                 if len(parts) < 3 or not parts[0].isdigit():
                     continue
                 display_name = parts[2].strip()
-                sessions.append({
-                    "id": parts[0],
-                    "creator_pid": parts[1],
-                    "display_name": display_name,
-                    "is_elevated": "admin" in display_name.lower(),
-                })
+                sessions.append(
+                    {
+                        "id": parts[0],
+                        "creator_pid": parts[1],
+                        "display_name": display_name,
+                        "is_elevated": "admin" in display_name.lower(),
+                    }
+                )
         self.result.emit(sessions)
 
 
 class StartContainerWorker(QThread):
     """Starts a container via `wslc start <id>`."""
+
     done = pyqtSignal(bool, str)
 
     def __init__(self, container_id: str, name: str = "", parent=None):
@@ -133,6 +196,7 @@ class StartContainerWorker(QThread):
 
 class StopContainerWorker(QThread):
     """Stops a container via `wslc stop <id>`."""
+
     done = pyqtSignal(bool, str)
 
     def __init__(self, container_id: str, name: str = "", parent=None):
@@ -150,9 +214,12 @@ class StopContainerWorker(QThread):
 
 class RemoveContainerWorker(QThread):
     """Removes a container via `wslc remove [-f] <id>`."""
+
     done = pyqtSignal(bool, str)
 
-    def __init__(self, container_id: str, name: str = "", force: bool = False, parent=None):
+    def __init__(
+        self, container_id: str, name: str = "", force: bool = False, parent=None
+    ):
         super().__init__(parent)
         self.container_id = container_id
         self.name = name or container_id
@@ -172,8 +239,9 @@ class RemoveContainerWorker(QThread):
 
 class InspectContainerWorker(QThread):
     """Fetches detailed info for a container via `wslc inspect <id>`."""
-    result = pyqtSignal(str, dict)   # container_id, parsed detail dict
-    error = pyqtSignal(str, str)     # container_id, message
+
+    result = pyqtSignal(str, dict)  # container_id, parsed detail dict
+    error = pyqtSignal(str, str)  # container_id, message
 
     def __init__(self, container_id: str, parent=None):
         super().__init__(parent)
@@ -198,8 +266,9 @@ class InspectContainerWorker(QThread):
 
 class GetContainerLogsWorker(QThread):
     """Fetches container logs via `wslc logs -n <tail> <id>`."""
-    result = pyqtSignal(str, str)    # container_id, logs text
-    error = pyqtSignal(str, str)     # container_id, message
+
+    result = pyqtSignal(str, str)  # container_id, logs text
+    error = pyqtSignal(str, str)  # container_id, message
 
     def __init__(self, container_id: str, tail: int = 500, parent=None):
         super().__init__(parent)
@@ -226,7 +295,8 @@ class GetContainerStatsWorker(QThread):
     Best-effort: emits an empty dict on any failure so callers can silently
     skip the resource line.
     """
-    result = pyqtSignal(str, dict)   # container_id, stats dict
+
+    result = pyqtSignal(str, dict)  # container_id, stats dict
 
     def __init__(self, container_id: str, parent=None):
         super().__init__(parent)

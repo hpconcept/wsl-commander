@@ -24,19 +24,17 @@ A modern Windows desktop application for managing your **Windows Subsystem for L
   attached / detached)
 - Browse USB devices in a sortable table with color-coded device states
 - Manage **WSL containers** alongside distributions on a unified page, with an All / Distros / Containers filter, expandable container details, logs, and start/stop/remove actions *(requires WSL 2.9.3+)*
+- Create WSL containers from a local image, a Docker Hub search result, or a manually entered image reference; Docker Hub browsing is optional.
 - Use a modern Fluent Design UI with automatic light/dark theme support
 
-## What's New in v1.2.0
+## What's New in v1.3.0
 
-- Added **WSL container support** on the Distributions page, powered by Microsoft's `wslc.exe` container CLI *(requires WSL 2.9.3+)*.
-- Unified the Distributions page with an **All / Distros Only / Containers Only** filter.
-- Added container cards with **expandable details** (ports, volumes, environment with masked secrets, network, restart policy, created time, and best-effort CPU/memory usage).
-- Added container actions: **Start**, **Stop**, **Remove**, and a **Logs** viewer.
-- Added a session-mismatch hint that suggests re-running as administrator (or as a normal user) when containers from a differently-elevated `wslc` session aren't visible.
-- Added graceful degradation so the container filter is hidden with an informational note when a compatible WSL version isn't installed.
-- Added an explicit Windows AppUserModelID so the app shows its own taskbar icon when run from source.
+- **Create WSL containers** from a local image, a Docker Hub search, or a typed image reference *(requires WSL 2.9.3+)*.
+- **System tray icon** with a recent-devices menu, **Close to tray**, and **Start at login**.
+- More reliable **USB auto-attach**, with a **Keep after restart** option.
+- A new **Settings** page for behaviour and notification preferences.
 
-For a release-by-release history, see [`CHANGELOG.md`](./CHANGELOG.md). The release notes for `v1.2.0` are available in [`docs/release-notes-v1.2.0.md`](./docs/release-notes-v1.2.0.md).
+For a release-by-release history, see [`CHANGELOG.md`](./CHANGELOG.md). The release notes for `v1.3.0` are available in [`docs/release-notes-v1.3.0.md`](./docs/release-notes-v1.3.0.md).
 
 ---
 
@@ -45,11 +43,17 @@ For a release-by-release history, see [`CHANGELOG.md`](./CHANGELOG.md). The rele
 ### Installed Distributions
 ![Distros Page](docs/screenshots/distros_page.png)
 
+### Create a Container
+![Create Container Page](docs/screenshots/create_container_page.png)
+
 ### Install / Import a Distribution
 ![Install Page](docs/screenshots/install_page.png)
 
 ### USB Device Management
 ![USB Page](docs/screenshots/usb_page.png)
+
+### Settings
+![Settings Page](docs/screenshots/settings_page.png)
 
 ---
 
@@ -80,8 +84,11 @@ wsl --update
 
 Confirm your version with `wsl --version`. Check the CLI with `wslc version` (or
 `C:\Program Files\WSL\wslc.exe version` if it is not on your PATH). WSL Commander
-currently lists and manages existing WSL containers (start, stop, remove, inspect,
-and logs); create one from PowerShell with `wslc run`. Without `wslc.exe`, WSL
+lists, creates and manages WSL containers. Create one in the Create Container page
+using a local image, Docker Hub search, or a manually entered image reference.
+Docker Hub search requires internet access, but local images and manual entry remain
+available if search fails. A non-local image still needs registry access to pull.
+Without `wslc.exe`, WSL
 Commander still manages distributions normally — the container filter is hidden.
 See [Microsoft's WSL container guide](https://learn.microsoft.com/en-us/windows/wsl/tutorials/wsl-containers)
 for setup and usage.
@@ -220,10 +227,10 @@ wsl-commander/
 ├── app/
 │   ├── main_window.py        # Main application window
 │   ├── models/               # Data models (Distro, Container, UsbDevice)
-│   ├── pages/                # UI pages (Distributions, Install, USB)
+│   ├── pages/                # UI pages (Distributions, USB, Install, Create Container, Settings)
 │   ├── services/             # App-level services (auto-attach manager, tray icon)
 │   ├── utils/                # Helpers (settings, startup, single instance, elevation, wslc locator)
-│   └── workers/              # Background QThread workers (WSL, containers, USB)
+│   └── workers/              # Background QThread workers (WSL, containers, Docker Hub, USB)
 ├── assets/
 │   ├── distros/              # Distribution logo images
 │   └── icon/                 # Application icon

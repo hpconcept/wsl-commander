@@ -2,6 +2,7 @@ from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtWidgets import QApplication, QMessageBox, QProgressDialog
 from qfluentwidgets import FluentIcon, FluentWindow
 
+from app.pages.container_create_page import ContainerCreatePage
 from app.pages.distros_page import DistrosPage
 from app.pages.install_page import InstallPage
 from app.pages.settings_page import SettingsPage
@@ -72,6 +73,7 @@ class MainWindow(FluentWindow):
             self.auto_attach_manager, self.device_watcher, self, tasks=self._tasks
         )
         self.install_page = InstallPage(self, tasks=self._tasks)
+        self.container_create_page = ContainerCreatePage(self, tasks=self._tasks)
 
         self.addSubInterface(
             interface=self.distros_page,
@@ -88,6 +90,11 @@ class MainWindow(FluentWindow):
             icon=FluentIcon.DOWNLOAD,
             text="Install",
         )
+        self.addSubInterface(
+            interface=self.container_create_page,
+            icon=FluentIcon.APPLICATION,
+            text="Create Container",
+        )
         self.settings_page = SettingsPage(self)
         self.addSubInterface(
             interface=self.settings_page,
@@ -97,6 +104,10 @@ class MainWindow(FluentWindow):
 
         # Auto-refresh distributions page after an install/import completes
         self.install_page.distro_installed.connect(self.distros_page.refresh)
+        self.distros_page.create_container_requested.connect(
+            lambda: self.switchTo(self.container_create_page)
+        )
+        self.container_create_page.container_created.connect(self._on_container_created)
         # Catalogue install launches an external terminal – start polling until
         # the new distro appears
         self.install_page.install_launched.connect(
@@ -104,6 +115,12 @@ class MainWindow(FluentWindow):
         )
 
         self.navigationInterface.setCurrentItem(self.distros_page.objectName())
+
+    def _on_container_created(self):
+        self.distros_page.refresh()
+        if self.distros_page._container_support:
+            self.distros_page._filter_bar.setCurrentItem("containers")
+        self.switchTo(self.distros_page)
 
     # ── Window lifecycle ─────────────────────────────────────────────────
 

@@ -6,7 +6,12 @@ The format is based loosely on Keep a Changelog and uses semantic versioning for
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-23
+
 ### Added
+- **Container creation**: a new **Create Container** page, also reachable from the Distributions
+  page. Pick a local image, search Docker Hub repositories and tags, or type an image reference;
+  set a name, ports, volumes and environment variables; start immediately or create stopped.
 - **Auto-attach persistence**: a **Keep after restart** option on the USB page marks an
   rule so it survives app restarts. Restoration waits for a matching USB snapshot.
   Quit leaves existing attachments in place and stops new attempts.

@@ -1,6 +1,6 @@
 import os
 
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QFont, QPixmap
 from PyQt6.QtWidgets import (
     QFileDialog,
@@ -470,6 +470,8 @@ class ContainerCard(CardWidget):
 class DistrosPage(ScrollArea):
     """Page showing all installed WSL distributions."""
 
+    create_container_requested = pyqtSignal()
+
     def __init__(self, parent=None, *, tasks: TaskGroup):
         super().__init__(parent)
         self._tasks = tasks
@@ -515,6 +517,11 @@ class DistrosPage(ScrollArea):
         title = TitleLabel("Installed Distributions")
         header.addWidget(title)
         header.addStretch()
+
+        if self._container_support:
+            create_btn = PrimaryPushButton("Create Container")
+            create_btn.clicked.connect(self.create_container_requested.emit)
+            header.addWidget(create_btn)
 
         refresh_btn = ToolButton(FluentIcon.SYNC)
         refresh_btn.setToolTip("Refresh")
@@ -718,7 +725,7 @@ class DistrosPage(ScrollArea):
 
     def _empty_label(self):
         if self._filter == EntityFilter.CONTAINERS_ONLY:
-            text = "No containers found. Create one with 'wslc run'."
+            text = "No containers found. Use Create Container to add one."
         elif self._filter == EntityFilter.DISTROS_ONLY:
             text = "No WSL distributions found. Go to the Install tab to add one."
         else:

@@ -79,8 +79,7 @@ This document outlines the design for adding WSL container support to WSL Comman
   - Handle mixed card types
   - Unified refresh mechanism
 - `container_create_page.py` (new) - Create containers
-  - Manual container creation form
-  - Docker Compose import functionality
+  - Local images, optional Docker Hub discovery, manual image reference
 
 ## Filter Implementation
 
@@ -180,14 +179,11 @@ class EntityFilter(Enum):
 - Improve visual differentiation
 
 ### Phase 3: Container Creation
-- Create container_create_page.py
-- Build manual creation form
-- Implement basic container creation
-
-### Phase 4: Docker Compose Support
-- Add compose file parser
-- Import compose files
-- Auto-populate creation form from compose
+- Separate Create Container page with shortcut from the Distributions page
+- Choose a local image, search public Docker Hub repositories/tags, or type an image reference
+- Docker Hub failures never disable local images or manual entry
+- Validate name, ports, volumes and environment; create stopped or run detached
+- Refresh the container list on success
 
 ## Notes
 
@@ -210,7 +206,8 @@ class EntityFilter(Enum):
 - **Phase 2 (Enhanced cards): Done** — expandable cards with lazy `inspect` details (ports, volumes,
   masked env, network, restart policy, created), logs viewer, best-effort resource stats,
   expand-state preservation across refresh.
-- **Phase 3 (Container creation)** and **Phase 4 (Docker Compose)**: not yet implemented.
+- **Phase 3 (Container creation): Done** — separate page, local image picker,
+  optional Docker Hub search and tags, manual image entry, creation worker, and list refresh.
 
 - Monitor Microsoft documentation for changes to the exact `wslc` CLI commands and JSON schema.
 
