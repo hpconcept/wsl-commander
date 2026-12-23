@@ -20,7 +20,7 @@ _KEYWORD_MAP = [
 ]
 
 _FALLBACK = "linux.png"
-_CONTAINER_LOGO = "docker.png"
+_CONTAINER_LOGO = "container.png"
 
 
 def resolve_logo_path(name: str) -> str:
@@ -35,7 +35,7 @@ def resolve_logo_path(name: str) -> str:
 def resolve_container_logo(image: str = "") -> str:
     """Return the absolute path to the logo for a container.
 
-    Currently always the Docker logo; a future enhancement can inspect the
-    base image name and return a distro-specific icon.
+    Currently always the generic container icon; a future enhancement can
+    inspect the base image name and return a distro-specific icon.
     """
     return os.path.join(_ASSETS_DIR, _CONTAINER_LOGO)

@@ -6,6 +6,12 @@ The format is based loosely on Keep a Changelog and uses semantic versioning for
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-23
+
+### Changed
+- New application icon for the window, taskbar, tray and executable.
+- Container cards now use a new container icon instead of the Docker logo.
+
 ## [1.3.0] - 2026-12-23
 
 ### Added

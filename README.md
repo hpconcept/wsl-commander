@@ -27,6 +27,10 @@ A modern Windows desktop application for managing your **Windows Subsystem for L
 - Create WSL containers from a local image, a Docker Hub search result, or a manually entered image reference; Docker Hub browsing is optional.
 - Use a modern Fluent Design UI with automatic light/dark theme support
 
+## What's New in v1.3.1
+
+- A new application icon and a new container icon.
+
 ## What's New in v1.3.0
 
 - **Create WSL containers** from a local image, a Docker Hub search, or a typed image reference *(requires WSL 2.9.3+)*.
@@ -34,7 +38,7 @@ A modern Windows desktop application for managing your **Windows Subsystem for L
 - More reliable **USB auto-attach**, with a **Keep after restart** option.
 - A new **Settings** page for behaviour and notification preferences.
 
-For a release-by-release history, see [`CHANGELOG.md`](./CHANGELOG.md). The release notes for `v1.3.0` are available in [`docs/release-notes-v1.3.0.md`](./docs/release-notes-v1.3.0.md).
+For a release-by-release history, see [`CHANGELOG.md`](./CHANGELOG.md). The release notes for `v1.3.1` are available in [`docs/release-notes-v1.3.1.md`](./docs/release-notes-v1.3.1.md).
 
 ---
 
