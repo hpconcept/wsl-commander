@@ -25,6 +25,18 @@ jobs:
       - name: Build executable
         run: pyinstaller WSLCommander.spec
 
+      # Unsigned package for Partner Center, which signs it. It is kept as a
+      # workflow artifact because users could not install it from a release.
+      - name: Build Microsoft Store package
+        run: .\packaging\msix\build_msix.ps1 -Version ('${{ github.ref_name }}'.TrimStart('v'))
+
+      - name: Upload Store package
+        uses: actions/upload-artifact@v4
+        with:
+          name: msix-${{ github.ref_name }}
+          path: dist/*.msix
+          if-no-files-found: error
+
       - name: Zip artifact
         run: Compress-Archive -Path dist\WSLCommander -DestinationPath WSLCommander-${{ github.ref_name }}.zip
 

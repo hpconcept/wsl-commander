@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import QApplication, QMessageBox
 from qfluentwidgets import Theme, setTheme
 
 from app.main_window import MainWindow
+from app.utils.packaging import is_packaged
 from app.utils.settings import SETTINGS_FILE_NAME, settings_dir, settings_store
 from app.utils.single_instance import (
     InstanceOutcome,
@@ -26,7 +27,8 @@ def main():
     # Set an explicit AppUserModelID so Windows groups the app under its own
     # taskbar entry and uses our window icon instead of the generic python.exe
     # icon when running from source. Harmless on non-Windows platforms.
-    if sys.platform == "win32":
+    # A packaged app gets its ID from the manifest, which must not be replaced.
+    if sys.platform == "win32" and not is_packaged():
         try:
             import ctypes
 

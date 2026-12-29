@@ -1,20 +1,77 @@
 """Register WSL Commander to start at Windows login.
 
-Uses the per-user ``HKCU\\...\\CurrentVersion\\Run`` key — the standard,
-admin-free mechanism for launch-at-logon.  The app is launched with
-``--tray`` so it starts minimized to the notification area and restores
+The downloadable build uses the per-user ``HKCU\\...\\CurrentVersion\\Run`` key,
+the standard, admin-free mechanism for launch-at-logon.  The MSIX (Microsoft
+Store) build cannot use it, because Windows redirects its registry writes, so
+it uses the startup task declared in the package manifest.  Both launch with
+``--tray`` so the app starts minimized to the notification area and restores
 persisted auto-attach sessions without user interaction.
 """
 
 import os
 import sys
+import threading
 
 from PyQt6.QtCore import QObject, pyqtSignal
+
+from app.utils.packaging import is_packaged
 
 _RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 _VALUE_NAME = "WSLCommander"
 
 TRAY_FLAG = "--tray"
+# Must match the TaskId in packaging/msix/AppxManifest.xml.
+STARTUP_TASK_ID = "WSLCommanderStartup"
+
+
+def _with_startup_task(action):
+    """Run *action(task)* on the package's startup task and return its result.
+
+    WinRT refuses to block on the Qt thread (a single-threaded apartment), so
+    the call runs on a short-lived thread.
+    """
+    outcome = {}
+
+    def run():
+        try:
+            from winrt.windows.applicationmodel import StartupTask
+
+            task = StartupTask.get_async(STARTUP_TASK_ID).get()
+            outcome["value"] = action(task)
+        except (ImportError, OSError, RuntimeError) as exc:
+            outcome["error"] = exc
+
+    thread = threading.Thread(target=run)
+    thread.start()
+    thread.join()
+    if "value" not in outcome:
+        raise OSError(str(outcome.get("error", "Startup task is unavailable.")))
+    return outcome["value"]
+
+
+def _task_enabled(state) -> bool:
+    return state.name in ("ENABLED", "ENABLED_BY_POLICY")
+
+
+def _set_startup_task(enabled: bool) -> bool:
+    def apply(task):
+        if enabled:
+            # Stays disabled if the user turned it off in Windows settings.
+            return _task_enabled(task.request_enable_async().get())
+        task.disable()
+        return True
+
+    try:
+        return _with_startup_task(apply)
+    except OSError:
+        return False
+
+
+def failure_message() -> str:
+    """Explain why changing the start-at-login preference failed."""
+    if is_packaged():
+        return "Allow WSL Commander under Windows Settings > Apps > Startup."
+    return "Could not modify the Windows Run registry key."
 
 
 def _launch_command() -> str:
@@ -43,9 +100,14 @@ def _launch_command() -> str:
 
 
 def is_registered() -> bool:
-    """Return *True* if the app is registered in the current user's Run key."""
+    """Return *True* if the app is set to start at login."""
     if sys.platform != "win32":
         return False
+    if is_packaged():
+        try:
+            return _with_startup_task(lambda task: _task_enabled(task.state))
+        except OSError:
+            return False
     try:
         import winreg
 
@@ -57,9 +119,11 @@ def is_registered() -> bool:
 
 
 def register() -> bool:
-    """Add (or refresh) the Run-key entry.  Returns success."""
+    """Enable start at login.  Returns success."""
     if sys.platform != "win32":
         return False
+    if is_packaged():
+        return _set_startup_task(True)
     try:
         import winreg
 
@@ -73,9 +137,11 @@ def register() -> bool:
 
 
 def unregister() -> bool:
-    """Remove the Run-key entry.  Returns success (True if it was absent)."""
+    """Disable start at login.  Returns success (True if it was off already)."""
     if sys.platform != "win32":
         return False
+    if is_packaged():
+        return _set_startup_task(False)
     try:
         import winreg
 

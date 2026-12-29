@@ -6,6 +6,15 @@ The format is based loosely on Keep a Changelog and uses semantic versioning for
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-23
+
+### Added
+- Microsoft Store (MSIX) packaging, with **Start at login** through a Windows startup task.
+- Third-party licence notices and a privacy policy.
+
+### Fixed
+- The window no longer opens too small from the tray after starting at login.
+
 ## [1.3.2] - 2026-12-23
 
 ### Changed

@@ -1,2 +1,6 @@
 PyQt6>=6.6.0
 PyQt6-Fluent-Widgets[full]>=1.6.0
+winrt-runtime; sys_platform == "win32"
+winrt-Windows.ApplicationModel; sys_platform == "win32"
+winrt-Windows.Foundation; sys_platform == "win32"
+winrt-Windows.Foundation.Collections; sys_platform == "win32"

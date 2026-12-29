@@ -27,6 +27,11 @@ A modern Windows desktop application for managing your **Windows Subsystem for L
 - Create WSL containers from a local image, a Docker Hub search result, or a manually entered image reference; Docker Hub browsing is optional.
 - Use a modern Fluent Design UI with automatic light/dark theme support
 
+## What's New in v1.3.3
+
+- Microsoft Store packaging, and a [privacy policy](docs/PRIVACY.md).
+- Fixed the window opening too small from the tray after starting at login.
+
 ## What's New in v1.3.2
 
 - The app follows your Windows accent colour, and status text is easier to read.
@@ -42,7 +47,7 @@ A modern Windows desktop application for managing your **Windows Subsystem for L
 - More reliable **USB auto-attach**, with a **Keep after restart** option.
 - A new **Settings** page for behaviour and notification preferences.
 
-For a release-by-release history, see [`CHANGELOG.md`](./CHANGELOG.md). The release notes for `v1.3.2` are available in [`docs/release-notes-v1.3.2.md`](./docs/release-notes-v1.3.2.md).
+For a release-by-release history, see [`CHANGELOG.md`](./CHANGELOG.md). The release notes for `v1.3.3` are available in [`docs/release-notes-v1.3.3.md`](./docs/release-notes-v1.3.3.md).
 
 ---
 
@@ -226,6 +231,14 @@ pyinstaller WSLCommander.spec --noconfirm
 
 The output will be placed in `dist\WSLCommander\WSLCommander.exe`.
 
+#### 3. Build the Microsoft Store package (optional)
+
+With the Windows SDK installed, package that output as an unsigned `.msix`:
+
+```powershell
+.\packaging\msix\build_msix.ps1 -Version 1.3.3
+```
+
 ---
 
 ## Project Structure
@@ -263,6 +276,7 @@ wsl-commander/
 |---|---|---|
 | `PyQt6>=6.6.0` | GPLv3 / Commercial | Qt6 Python bindings |
 | `PyQt6-Fluent-Widgets[full]>=1.6.0` | GPLv3 (free tier) | Fluent Design UI component library |
+| `winrt-*` (PyWinRT) | MIT | Start at login in the Microsoft Store build |
 
 ### Dev / Build
 

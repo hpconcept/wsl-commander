@@ -22,6 +22,7 @@ class MainWindow(FluentWindow):
         self._tasks.drained.connect(self._finish_shutdown)
         self._shutdown_progress: QProgressDialog | None = None
         self._allow_close = False
+        self._needs_initial_geometry = True
         self._init_window()
         self._init_services()
         self._init_navigation()
@@ -38,6 +39,9 @@ class MainWindow(FluentWindow):
     def _init_window(self):
         self.setWindowTitle("WSL Commander")
         self.setMinimumSize(900, 650)
+        self._apply_initial_geometry()
+
+    def _apply_initial_geometry(self):
         self.resize(1100, 720)
 
         # Centre on the screen that contains the cursor (handles multi-monitor)
@@ -200,6 +204,14 @@ class MainWindow(FluentWindow):
         warning.setWindowFlag(Qt.WindowType.WindowCloseButtonHint, False)
         warning.exec()
         return warning.clickedButton() is not leave
+
+    def showEvent(self, event):
+        # A window started hidden in the tray loses the size set at start-up and
+        # falls back to the frameless base's 500x500, so set it again.
+        if self._needs_initial_geometry:
+            self._needs_initial_geometry = False
+            self._apply_initial_geometry()
+        super().showEvent(event)
 
     def closeEvent(self, event):
         """Close to tray when enabled; otherwise perform a real quit."""

@@ -21,6 +21,8 @@ a = Analysis(
     ],
     hiddenimports=[
         *collect_submodules('qfluentwidgets'),
+        # Start-at-login in the MSIX build (imported lazily)
+        *collect_submodules('winrt'),
         'PyQt6.QtSvg',
         'PyQt6.QtSvgWidgets',
         'PyQt6.QtNetwork',

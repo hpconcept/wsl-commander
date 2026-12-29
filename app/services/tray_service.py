@@ -310,7 +310,7 @@ class TrayService(QObject):
             self._reset_action(startup.is_registered())
             self.notify(
                 "Start at login",
-                "Could not modify the Windows Run registry key.",
+                startup.failure_message(),
                 QSystemTrayIcon.MessageIcon.Warning,
             )
 

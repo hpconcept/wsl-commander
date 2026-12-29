@@ -54,6 +54,21 @@ class DesktopLifecycleTests(unittest.TestCase):
             self.enterContext(patch(method))
         return MainWindow()
 
+    def test_window_first_opened_from_tray_gets_its_start_size(self):
+        window = self.make_window()
+        window.hide()
+        window._needs_initial_geometry = True
+        window.resize(500, 500)
+        window.show_and_raise()
+        self.assertEqual((window.width(), window.height()), (1100, 720))
+
+        # Later openings keep whatever size the user chose.
+        window.resize(1000, 700)
+        window.hide()
+        window.show_and_raise()
+        self.assertEqual((window.width(), window.height()), (1000, 700))
+        window.hide()
+
     def test_missing_wslc_note_recommends_stable_wsl_update(self):
         with patch(
             "app.pages.distros_page.is_container_support_available",

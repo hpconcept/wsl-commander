@@ -142,7 +142,7 @@ class SettingsPage(ScrollArea):
 
     def _on_start_at_login(self, checked: bool) -> None:
         if not startup.login_preference.set_enabled(checked):
-            self._show_save_error("Could not modify the Windows Run registry key.")
+            self._show_save_error(startup.failure_message())
 
     def _on_notification(self, key: str, checked: bool) -> None:
         if not settings_store.set_notification(key, checked):
