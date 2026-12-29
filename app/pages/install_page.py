@@ -26,10 +26,12 @@ from qfluentwidgets import (
     SubtitleLabel,
     TitleLabel,
     ToolButton,
+    themeColor,
 )
 
 from app.services.tasks import TaskGroup
 from app.utils.logo_resolver import resolve_logo_path
+from app.utils.theme import SECONDARY
 from app.workers.wsl_worker import (
     ImportDistroWorker,
     LaunchInstallTerminalWorker,
@@ -74,7 +76,7 @@ class AvailableDistroListItem(CardWidget):
         info_layout.addWidget(name_label)
 
         friendly_label = CaptionLabel(self.friendly_name)
-        friendly_label.setStyleSheet("color: gray;")
+        friendly_label.setTextColor(*SECONDARY)
         info_layout.addWidget(friendly_label)
 
         layout.addLayout(info_layout)
@@ -99,7 +101,8 @@ class AvailableDistroListItem(CardWidget):
         self._install_btn.setVisible(selected)
         if selected:
             self.setStyleSheet(
-                "CardWidget { border: 2px solid #0078D4; border-radius: 8px; }"
+                f"CardWidget {{ border: 2px solid {themeColor().name()};"
+                " border-radius: 8px; }"
             )
         else:
             self.setStyleSheet("")

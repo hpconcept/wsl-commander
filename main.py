@@ -14,6 +14,7 @@ from app.utils.single_instance import (
     SingleInstanceGuard,
 )
 from app.utils.startup import TRAY_FLAG
+from app.utils.theme import apply_accent_color
 from app.utils.wslc_locator import ensure_wslc_on_process_path
 
 
@@ -55,6 +56,7 @@ def main():
         app.setWindowIcon(QIcon(icon_path))
 
     setTheme(Theme.AUTO)
+    apply_accent_color()
 
     try:
         directory = settings_dir()

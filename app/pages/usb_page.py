@@ -27,6 +27,7 @@ from qfluentwidgets import (
     TableWidget,
     TitleLabel,
     ToolButton,
+    themeColor,
 )
 
 from app.models.usb_device import UsbDevice
@@ -35,6 +36,7 @@ from app.services.device_watcher import DeviceWatcher
 from app.services.tasks import TaskGroup
 from app.utils.human_time import relative_time
 from app.utils.settings import settings_store
+from app.utils.theme import CAUTION, SUCCESS, WARNING, themed
 from app.workers.usb_worker import UsbAction, UsbCommand
 from app.workers.wsl_worker import ListInstalledWorker
 
@@ -235,11 +237,11 @@ class UsbPage(ScrollArea):
                     display_state += " (auto-waiting)"
             state_item.setText(display_state)
             if "attached" in state_lower:
-                state_item.setForeground(QColor("#107C10"))
+                state_item.setForeground(QColor(themed(SUCCESS)))
             elif "not shared" in state_lower:
-                state_item.setForeground(QColor("#CA5010"))
+                state_item.setForeground(QColor(themed(WARNING)))
             elif "shared" in state_lower or "bound" in state_lower:
-                state_item.setForeground(QColor("#0078D4"))
+                state_item.setForeground(themeColor())
             self._table.setItem(row, 2, state_item)
             # When this device was last plugged in — identifies a freshly
             # attached device among several with the same name.
@@ -254,7 +256,7 @@ class UsbPage(ScrollArea):
                 except ValueError:
                     fresh = False
                 if fresh:
-                    when_item.setForeground(QColor("#B8860B"))
+                    when_item.setForeground(QColor(themed(CAUTION)))
             self._table.setItem(row, 3, when_item)
             # Empty actions column (handled via toolbar)
             self._table.setItem(row, 4, QTableWidgetItem(""))

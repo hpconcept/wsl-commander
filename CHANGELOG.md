@@ -6,6 +6,12 @@ The format is based loosely on Keep a Changelog and uses semantic versioning for
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-23
+
+### Changed
+- The app now uses your Windows accent colour (read at start-up).
+- Status text is easier to read in dark mode, and the **Default** badge is smaller.
+
 ## [1.3.1] - 2026-12-23
 
 ### Changed

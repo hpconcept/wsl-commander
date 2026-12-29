@@ -31,11 +31,14 @@ from qfluentwidgets import (
     SubtitleLabel,
     TitleLabel,
     ToolButton,
+    isDarkTheme,
+    themeColor,
 )
 
 from app.models.container import EntityFilter
 from app.services.tasks import TaskGroup
 from app.utils.elevation import is_admin
+from app.utils.theme import CAUTION, CRITICAL, SECONDARY, SUCCESS
 from app.utils.wslc_locator import is_container_support_available
 from app.workers.container_worker import (
     GetContainerLogsWorker,
@@ -99,22 +102,24 @@ class DistroCard(CardWidget):
         name_row.addWidget(name_label)
 
         if self.distro.is_default:
-            default_badge = CaptionLabel("  ★ Default  ")
+            default_badge = CaptionLabel("★ Default")
             default_badge.setObjectName("defaultBadge")
+            default_badge.setFixedHeight(20)
+            text_color = "black" if isDarkTheme() else "white"
             default_badge.setStyleSheet(
-                "background-color: #0078D4; color: white; border-radius: 8px; padding: 2px 6px;"
+                f"background-color: {themeColor().name()}; color: {text_color};"
+                "border-radius: 10px; padding: 0px 8px;"
             )
-            name_row.addWidget(default_badge)
+            name_row.addSpacing(8)
+            name_row.addWidget(default_badge, 0, Qt.AlignmentFlag.AlignVCenter)
 
         name_row.addStretch()
         info.addLayout(name_row)
 
         # Status line
-        status_color = (
-            "#107C10" if self.distro.state.lower() == "running" else "#797775"
-        )
+        status_color = SUCCESS if self.distro.state.lower() == "running" else SECONDARY
         status_label = CaptionLabel(f"● {self.distro.state}   WSL{self.distro.version}")
-        status_label.setStyleSheet(f"color: {status_color};")
+        status_label.setTextColor(*status_color)
         info.addWidget(status_label)
 
         root.addLayout(info)
@@ -215,7 +220,9 @@ class ContainerCard(CardWidget):
     # ------------------------------------------------------------------
     def _build_ui(self):
         # Distinguish containers from distros with a subtle accent border.
-        self.setStyleSheet("ContainerCard { border-left: 3px solid #0078D4; }")
+        self.setStyleSheet(
+            f"ContainerCard {{ border-left: 3px solid {themeColor().name()}; }}"
+        )
         self._root = QVBoxLayout(self)
         self._root.setContentsMargins(16, 12, 16, 12)
         self._root.setSpacing(10)
@@ -250,11 +257,11 @@ class ContainerCard(CardWidget):
         info.addLayout(name_row)
 
         image_label = CaptionLabel(f"Image: {self.container.image or 'unknown'}")
-        image_label.setStyleSheet("color: gray;")
+        image_label.setTextColor(*SECONDARY)
         info.addWidget(image_label)
 
         ports_label = CaptionLabel(self.container.port_summary())
-        ports_label.setStyleSheet("color: gray;")
+        ports_label.setTextColor(*SECONDARY)
         info.addWidget(ports_label)
 
         row.addLayout(info)
@@ -266,12 +273,12 @@ class ContainerCard(CardWidget):
     def _status_label(self):
         state = self.container.state.lower()
         color = {
-            "running": "#107C10",
-            "paused": "#C19C00",
-        }.get(state, "#797775")
+            "running": SUCCESS,
+            "paused": CAUTION,
+        }.get(state, SECONDARY)
         text = self.container.status or self.container.state or "unknown"
         label = CaptionLabel(f"● {text}")
-        label.setStyleSheet(f"color: {color};")
+        label.setTextColor(*color)
         return label
 
     def _build_button_grid(self):
@@ -352,7 +359,7 @@ class ContainerCard(CardWidget):
         layout.setSpacing(4)
         self._detail_layout = layout
         loading = CaptionLabel("Loading details…")
-        loading.setStyleSheet("color: gray;")
+        loading.setTextColor(*SECONDARY)
         layout.addWidget(loading)
         return widget
 
@@ -418,7 +425,7 @@ class ContainerCard(CardWidget):
 
         if self._detail_layout.count() == 0:
             empty = CaptionLabel("No additional details available.")
-            empty.setStyleSheet("color: gray;")
+            empty.setTextColor(*SECONDARY)
             self._detail_layout.addWidget(empty)
 
     def populate_stats(self, stats: dict):
@@ -444,7 +451,7 @@ class ContainerCard(CardWidget):
             if item.widget():
                 item.widget().deleteLater()
         err = CaptionLabel(f"Could not load details: {message}")
-        err.setStyleSheet("color: #C42B1C;")
+        err.setTextColor(*CRITICAL)
         self._detail_layout.addWidget(err)
 
     def _add_detail_line(self, label: str, value: str):
@@ -550,7 +557,7 @@ class DistrosPage(ScrollArea):
                 "WSL container support requires WSL 2.9.3+ and wslc.exe "
                 "(run 'wsl --update' to update WSL)."
             )
-            self._support_note.setStyleSheet("color: gray;")
+            self._support_note.setTextColor(*SECONDARY)
             self._main_layout.addWidget(self._support_note)
 
         self._progress = IndeterminateProgressBar(self)
